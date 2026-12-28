@@ -8,7 +8,7 @@ import MacPixels
 
 public func registerInstantPageFormulas() { InstantPageFormulaMedia.register() }
 
-final class InstantPageFormulaMedia: EngineCustomMedia, InstantPageStoredFormula {
+final class InstantPageFormulaMedia: InstantPageStoredFormula {
     private static let registration: Void = {
         declareEncodable(InstantPageFormulaMedia.self, f: { InstantPageFormulaMedia(decoder: $0) })
     }()
