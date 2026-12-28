@@ -666,6 +666,13 @@ name = "telegram-html-widgets"
 version = "0.1.0"
 
 [[package]]
+name = "telegram-ico-pixels"
+version = "0.1.0"
+dependencies = [
+ "telegram-png-pixels",
+]
+
+[[package]]
 name = "telegram-image-blur"
 version = "0.1.0"
 
@@ -1071,6 +1078,7 @@ dependencies = [
  "telegram-headless-pictures",
  "telegram-host-names",
  "telegram-html-preview",
+ "telegram-ico-pixels",
  "telegram-image-blur",
  "telegram-images",
  "telegram-installed-fonts",
