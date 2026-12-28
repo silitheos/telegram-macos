@@ -1,5 +1,25 @@
 package let stickerPanelPrefix = "stickerPanel:"
 package let stickerCellPrefix = stickerPanelPrefix + "c:"
+package let pickerFramesPrefix = "picker."
+
+package func pickerFrameKey(_ file: Int64) -> String { pickerFramesPrefix + String(file) }
+
+package func pickerFrameFile(_ key: String) -> Int64? {
+    key.hasPrefix(pickerFramesPrefix) ? Int64(key.dropFirst(pickerFramesPrefix.count)) : nil
+}
+
+package func stickerCellElement(_ name: String) -> String? {
+    guard name.hasPrefix(stickerCellPrefix) else { return nil }
+    let parts = name.dropFirst(stickerCellPrefix.count).split(separator: ":")
+    return parts.count == 2 ? "cell." + parts[0] + "." + parts[1] : nil
+}
+
+package func stickerCellName(image: String?, element: String) -> String? {
+    guard let image, image.hasPrefix("frames:" + pickerFramesPrefix) else { return image }
+    let parts = element.split(separator: ".")
+    guard parts.count >= 3, parts[0] == "cell", let file = parts.last else { return nil }
+    return stickerCellPrefix + parts.dropFirst().dropLast().joined(separator: ".") + ":" + file
+}
 
 package enum StickerGridSource<File, Pending> {
     case file(File)

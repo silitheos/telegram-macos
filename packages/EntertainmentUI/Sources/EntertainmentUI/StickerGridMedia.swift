@@ -168,6 +168,7 @@ public final class StickerGridMedia: LoomMediaViewport, LoomBoundLibrary, LoomAp
             self.observeChat()
             self.chatUpdate?()
         }
+        PickerFrames.add(self)
     }
 
     deinit {
@@ -291,7 +292,7 @@ public final class StickerGridMedia: LoomMediaViewport, LoomBoundLibrary, LoomAp
             actionSource(name)?.resolve { self.send($0, name: name, packId: packId, silent: silent, schedule: schedule) }
         case let .premium(name):
             actionSource(name)?.resolve { file in
-                guard let anchor = self.cells[name]?.value?.anchor() else { return }
+                guard let anchor = self.anchor(name) else { return }
                 self.chat.interactions?.showStickerPremium(file, anchor)
             }
         case let .openSet(key):
@@ -316,7 +317,7 @@ public final class StickerGridMedia: LoomMediaViewport, LoomBoundLibrary, LoomAp
             }
         case .peek:
             guard let view = call.origin as? LoomView, let window = view.hostWindow else { return }
-            let preview = PickerPressPreview(view: view, picker: .grid, cell: { [weak self] name in self?.cells[name]?.value?.anchor() as? PlatformHost }) { [weak self] name in
+            let preview = PickerPressPreview(view: view, picker: .grid, cell: { [weak self] name in self?.anchor(name) as? PlatformHost }) { [weak self] name in
                 self?.file(media: name)
             }
             guard let name = preview.media(at: window.pointerLocation) else { return }
@@ -417,11 +418,15 @@ public final class StickerGridMedia: LoomMediaViewport, LoomBoundLibrary, LoomAp
 
     func send(_ file: TelegramMediaFile, name: String, packId: String, silent: Bool, schedule: Bool) {
         if let slowMode = chat.chatInteraction?.presentationSlowMode, slowMode.hasLocked {
-            if let anchor = cells[name]?.value?.anchor() { showSlowModeTimeoutTooltip(slowMode, at: .init(host: anchor, rect: anchor.bounds)) }
+            if let anchor = anchor(name) { showSlowModeTimeoutTooltip(slowMode, at: .init(host: anchor, rect: anchor.bounds)) }
             return
         }
-        if !schedule, let chatInteraction = chat.chatInteraction, let layer = cells[name]?.value?.sticker, let anchor = cells[name]?.value?.anchor() {
-            chatInteraction.sendFlight?.launch(from: anchor, layer, mediaId: file.fileId)
+        if !schedule, let flight = chat.chatInteraction?.sendFlight {
+            if let cell = cells[name]?.value {
+                if let layer = cell.sticker, let anchor = cell.anchor() { flight.launch(from: anchor, layer, mediaId: file.fileId) }
+            } else if let view, let rect = stickerCellElement(name).flatMap({ view.frame(ofElement: $0) }) {
+                flight.launch(from: view, rect: rect, mediaId: file.fileId)
+            }
         }
         chat.interactions?.sendSticker(file, silent, schedule, StickerGridMedia.collectionId(packId))
     }
@@ -449,6 +454,20 @@ public final class StickerGridMedia: LoomMediaViewport, LoomBoundLibrary, LoomAp
     func file(media name: String) -> TelegramMediaFile? {
         guard case let .file(file)? = actionSource(name) else { return nil }
         return file
+    }
+
+    private func anchor(_ name: String) -> LoomPresentationHost? {
+        if let cell = cells[name]?.value { return cell.anchor() }
+        return stickerCellElement(name).flatMap { view?.popoverAnchor(id: $0) }
+    }
+
+    func frameFile(_ id: Int64, _ apply: @escaping (TelegramMediaFile) -> Void) -> Disposable? {
+        if let file = searchFiles[id] ?? files[id] {
+            apply(file)
+            return EmptyDisposable
+        }
+        guard let section = installedPacks.first(where: { $0.value.positions[id] != nil })?.key else { return nil }
+        return source(media: stickerCellPrefix + section + ":" + String(id)).map { $0.resolve(apply) ?? EmptyDisposable }
     }
 
     func source(media name: String) -> Source? {
@@ -512,7 +531,8 @@ public final class StickerGridMedia: LoomMediaViewport, LoomBoundLibrary, LoomAp
     private static func facts(_ file: TelegramMediaFile.Accessor, _ hasSet: Bool) -> LoomRecord {
         ["id": .string(String(file.fileId.id)), "premium": .bool(file.isPremiumSticker),
          "w": file.dimensions.map { .int(Int($0.width)) } ?? .null, "h": file.dimensions.map { .int(Int($0.height)) } ?? .null,
-         "label": .string(file.stickerDisplayText ?? ""), "set": .bool(hasSet)]
+         "label": .string(file.stickerDisplayText ?? ""), "set": .bool(hasSet),
+         "frames": PickerFrames.picture(file).map { .string($0) } ?? .null]
     }
 
     private func installed() -> Signal<[Pack], NoError> {

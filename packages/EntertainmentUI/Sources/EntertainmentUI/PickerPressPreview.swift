@@ -47,7 +47,7 @@ final class PickerPressPreview: QuickPreviewSource {
         return pickerHit(
             at: view.convert(point, from: nil), visible: view.visibleRect, root: root,
             cellPrefix: plan.cellAnchor ? stickerCellPrefix : nil,
-            mediaKey: { $0.kind == .media ? $0.style.image : nil }, frame: view.rect(of:),
+            mediaKey: { $0.kind == .media ? stickerCellName(image: $0.style.image, element: $0.style.id) : nil }, frame: view.rect(of:),
             children: \.children, resolve: resolve
         )
     }

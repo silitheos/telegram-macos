@@ -76,6 +76,7 @@ func fittedSize(w, h) {
 }
 func cellFitted(item) = item.w != nil && item.h != nil ? fittedSize(item.w, item.h) : ["w": cellSide(), "h": cellSide()]
 func cellMedia(section, item) = "stickerPanel:c:" + section.id + ":" + item.id
+func cellPicture(section, item) = item.frames != nil ? "frames:" + item.frames : cellMedia(section, item)
 func packTitle(pack) = pack.title == "" ? pack.shortName : pack.title
 func uniqueById(items) {
     let byId = groupBy(items, x => x.id)
@@ -504,7 +505,7 @@ on hostWillDisappear() { stickerPanel.mediaVisibility("hostWillDisappear") }
 on prepare() { stickerPanel.mediaVisibility("prepare") }
 
 component StickerCell(section, item, column) {
-    Media(cellMedia(section, item))
+    Media(cellPicture(section, item))
         .frame(width: cellSide(), height: cellSide())
         .margin(leading: 5 + floor(max(width, 300) * column / gridColumns()) + (item.w >= 1 && item.w >= item.h ? 0 : floor((cellSide() - cellFitted(item).w) / 2)),
                 top: item.h >= 1 && item.h >= item.w ? 0 : floor((cellSide() - cellFitted(item).h) / 2))

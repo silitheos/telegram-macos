@@ -45,7 +45,7 @@ public protocol ChatInteractionProtocol: AnyObject {
 
 public protocol ChatSendFlight: AnyObject {
     func launch(from view: LoomPlatformView, _ layer: LoomHostLayer?, mediaId: MediaId)
-    func launch(from view: LoomView, rect: CGRect)
+    func launch(from view: LoomView, rect: CGRect, mediaId: MediaId?)
 }
 
 public protocol ChatPane: AnyObject {

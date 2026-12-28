@@ -1619,7 +1619,7 @@ private final class PreviewSenderSession {
             sent = true
             pendingActions.invalidate()
             if atDate == nil, let source = mediaSendFlightRect() {
-                chat.sendFlight?.launch(from: source.0, rect: source.1)
+                chat.sendFlight?.launch(from: source.0, rect: source.1, mediaId: nil)
             }
             chat.setSendWindowText { nil }
             chat.sendAppFileObserved(appFile, silent, nil, false, nil, caption, atDate, effect: draft.presentation.messageEffect, analyticsContext: analyticsContext)
@@ -1667,7 +1667,7 @@ private final class PreviewSenderSession {
             let submission = self.analyticsMediaJourney?.beginSubmission(parts: delivery.parts.count + 1, via: via, scheduled: atDate != nil, silent: silent)
             self.chat.setSendWindowText { nil }
             self.chat.sendMessageObserved(silent, atDate, effect, submission: submission, part: 0)
-            if atDate == nil, let source = self.mediaSendFlightRect() { self.chat.sendFlight?.launch(from: source.0, rect: source.1) }
+            if atDate == nil, let source = self.mediaSendFlightRect() { self.chat.sendFlight?.launch(from: source.0, rect: source.1, mediaId: nil) }
             for (index, part) in delivery.parts.enumerated() {
                 guard self.validateSendSource() else {
                     submission?.discard()

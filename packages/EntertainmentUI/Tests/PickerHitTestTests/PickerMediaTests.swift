@@ -22,6 +22,21 @@ final class PickerMediaTests: XCTestCase {
         XCTAssertEqual(requests, ["c/saved/9", "t/pack/5"])
     }
 
+    func testFrameKeysNameTheFileAndTheCell() {
+        let key = pickerFrameKey(-9)
+        XCTAssertEqual(key, "picker.-9")
+        XCTAssertEqual(pickerFrameFile(key), -9)
+        XCTAssertNil(pickerFrameFile("app.9"))
+        XCTAssertNil(pickerFrameFile("picker.duck"))
+        let cell = stickerCellPrefix + "0_5:-9"
+        XCTAssertEqual(stickerCellElement(cell), "cell.0_5.-9")
+        XCTAssertNil(stickerCellElement("stickerPanel:t:0_5:9"))
+        XCTAssertEqual(stickerCellName(image: "frames:" + key, element: "cell.0_5.-9"), cell)
+        XCTAssertEqual(stickerCellName(image: cell, element: "cell.0_5.-9"), cell)
+        XCTAssertNil(stickerCellName(image: "frames:" + key, element: "tab.0_5"))
+        XCTAssertNil(stickerCellName(image: nil, element: "cell.0_5.-9"))
+    }
+
     func testPlaybackUsesAttachmentAndVisibilityRows() throws {
         XCTAssertNil(StickerPlayback(animation: "loop", attached: [[false], [true]]))
         let plan = try XCTUnwrap(StickerPlayback(animation: "once", attached: [[false, false], [false, true]]))

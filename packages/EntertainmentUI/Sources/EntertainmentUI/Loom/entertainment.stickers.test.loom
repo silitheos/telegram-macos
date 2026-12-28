@@ -50,6 +50,8 @@ test "item fixtures 1" {
     expect(cellMedia(["id": "found.1_9"], ["id": "91"]) == "stickerPanel:c:found.1_9:91")
     expect(cellMedia(["id": "premium"], ["id": "-42"]) == "stickerPanel:c:premium:-42")
     expect(cellMedia(["id": "pack.1_2"], ["id": "9007199254740991"]) == "stickerPanel:c:pack.1_2:9007199254740991")
+    expect(cellPicture(["id": "saved"], ["id": "1"]) == "stickerPanel:c:saved:1")
+    expect(cellPicture(["id": "pack.1_2"], ["id": "21", "frames": "picker.21:loop"]) == "frames:picker.21:loop")
 }
 
 test "A single emoji suppresses text search without suppressing a normal character or a pair" {
