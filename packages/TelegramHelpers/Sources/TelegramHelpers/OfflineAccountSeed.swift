@@ -24,7 +24,7 @@ public enum OfflineAccountSeed {
         })
         let stress = StressChat.load(fixtures)
         let seed = Signal<Void, NoError> { subscriber in
-            OfflineAccountSeed.storeMedia(account: account, fixtures: fixtures, items: items + (stress == nil ? [] : StressChat.extras))
+            OfflineAccountSeed.storeMedia(account: account, fixtures: fixtures, items: items + packItems + (stress == nil ? [] : StressChat.extras))
             subscriber.putNext(Void())
             subscriber.putCompletion()
             return EmptyDisposable
@@ -85,6 +85,13 @@ public enum OfflineAccountSeed {
     ]
 
     static func resource(_ item: Item) -> LocalFileMediaResource { LocalFileMediaResource(fileId: item.id) }
+
+    // Measurement data: the files of the "packs" folder fill 4 sticker packs of 40 and 5 emoji packs of 64, one file per cell.
+    private static let packStickers = 160, packEmojis = 320
+    private static var packItems: [Item] {
+        let names = ((try? FileManager.default.contentsOfDirectory(atPath: (started ?? "") + "/packs")) ?? []).filter { $0.hasSuffix(".tgs") }.sorted()
+        return names.isEmpty ? [] : (0 ..< packStickers + packEmojis).map { Item(id: 9_500 + Int64($0), fixture: "packs/" + names[$0 % names.count]) }
+    }
 
     private static func storeMedia(account: UnauthorizedAccount, fixtures: String, items: [Item]) {
         for item in items {
@@ -247,11 +254,41 @@ public enum OfflineAccountSeed {
         transaction.replaceItemCollectionItems(collectionId: stickers, items: files.enumerated().map { StickerPackItem(index: ItemCollectionItemIndex(index: Int32($0.offset), id: $0.element.fileId.id), file: $0.element, indexKeys: [MemoryBuffer(data: Data(faces[$0.offset].utf8))]) })
         transaction.replaceItemCollectionInfos(namespace: Namespaces.ItemCollection.CloudEmojiPacks, itemCollectionInfos: [(emoji, StickerPackCollectionInfo(id: emoji, flags: [.isEmoji], accessHash: 1, title: "Lab Emoji", shortName: "labemoji", thumbnail: nil, thumbnailFileId: emojis[0].fileId.id, immediateThumbnailData: nil, hash: 1, count: Int32(emojis.count)))])
         transaction.replaceItemCollectionItems(collectionId: emoji, items: emojis.enumerated().map { StickerPackItem(index: ItemCollectionItemIndex(index: Int32($0.offset), id: $0.element.fileId.id), file: $0.element, indexKeys: [MemoryBuffer(data: Data(faces[$0.offset].utf8))]) })
+        populatePacks(transaction: transaction, first: [(stickers, "Lab Stickers", files), (emoji, "Lab Emoji", emojis)], faces: faces)
         func recent(_ file: TelegramMediaFile) -> OrderedItemListEntry? { CodableEntry(RecentMediaItem(file)).map { OrderedItemListEntry(id: RecentMediaItemId(file.fileId).rawValue, contents: $0) } }
         transaction.replaceOrderedItemListItems(collectionId: Namespaces.OrderedItemList.CloudRecentStickers, items: files.prefix(3).reversed().compactMap(recent))
         transaction.replaceOrderedItemListItems(collectionId: Namespaces.OrderedItemList.CloudSavedStickers, items: files.prefix(2).enumerated().compactMap { index, file in
             CodableEntry(SavedStickerItem(file: file, stringRepresentations: [faces[index]])).map { OrderedItemListEntry(id: RecentMediaItemId(file.fileId).rawValue, contents: $0) } })
         transaction.replaceOrderedItemListItems(collectionId: Namespaces.OrderedItemList.CloudRecentGifs, items: [8_830_001, 8_830_002].map(savedGif).compactMap(recent))
+    }
+
+    private static func populatePacks(transaction: Transaction, first: [(ItemCollectionId, String, [TelegramMediaFile])], faces: [String]) {
+        let extra = packItems
+        guard !extra.isEmpty else { return }
+        for (index, namespace) in [Namespaces.ItemCollection.CloudStickerPacks, Namespaces.ItemCollection.CloudEmojiPacks].enumerated() {
+            let isEmoji = index == 1, size = isEmoji ? 64 : 40
+            let items = Array(isEmoji ? extra.dropFirst(packStickers) : extra.prefix(packStickers))
+            var packs = [first[index]]
+            for start in stride(from: 0, to: items.count, by: size) {
+                let id = ItemCollectionId(namespace: namespace, id: 8_801_000 + Int64(index * 100 + start / size))
+                let pack = StickerPackReference.id(id: id.id, accessHash: 1)
+                packs.append((id, "Pack \(start / size + 1)", items[start ..< min(start + size, items.count)].enumerated().map { offset, item in
+                    let face = faces[offset % faces.count]
+                    let kind: TelegramMediaFileAttribute = isEmoji ? .CustomEmoji(isPremium: false, isSingleColor: false, alt: face, packReference: pack) : .Sticker(displayText: face, packReference: pack, maskData: nil)
+                    let side: Int32 = isEmoji ? 100 : 512
+                    return file(item, id: 8_840_000 + item.id, mimeType: "application/x-tgsticker", size: 4_096,
+                                attributes: [kind, .ImageSize(size: PixelDimensions(width: side, height: side)), .FileName(fileName: "sticker.tgs")])
+                }))
+            }
+            transaction.replaceItemCollectionInfos(namespace: namespace, itemCollectionInfos: packs.map { id, title, files in
+                (id, StickerPackCollectionInfo(id: id, flags: isEmoji ? [.isEmoji] : [], accessHash: 1, title: title, shortName: "lab\(id.id)", thumbnail: nil, thumbnailFileId: files[0].fileId.id, immediateThumbnailData: nil, hash: 1, count: Int32(files.count)))
+            })
+            for (id, _, files) in packs.dropFirst() {
+                transaction.replaceItemCollectionItems(collectionId: id, items: files.enumerated().map { offset, file in
+                    StickerPackItem(index: ItemCollectionItemIndex(index: Int32(offset), id: file.fileId.id), file: file, indexKeys: [MemoryBuffer(data: Data(faces[offset % faces.count].utf8))])
+                })
+            }
+        }
     }
 
     static func group(_ id: PeerId, title: String, about: String, created: Int32, transaction: Transaction, timestamp: Int32) {
