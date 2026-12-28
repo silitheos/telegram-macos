@@ -222,7 +222,7 @@ open class PortableWindow: LoomPresentedWindow, DocumentWindow, DialogWindow, De
     private func programBecameActive() {
         guard wasKeyBeforeResign else { return }
         wasKeyBeforeResign = false
-        if isVisible, canBecomeKey { isKeyWindow = true }
+        if isVisible, canBecomeKey, LoomPresentedWindow.presenter?.hasKeyWindow != true { isKeyWindow = true }
     }
 
     deinit { observers.forEach { $0.cancel() } }
