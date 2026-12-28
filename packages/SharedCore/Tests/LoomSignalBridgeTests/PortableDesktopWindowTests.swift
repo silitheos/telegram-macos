@@ -12,6 +12,7 @@ import XCTest
 final class TestWindowPresenter: LoomWindowPresenter {
     var presentations = 0
     private var shown: [LoomPresentedWindow] = []
+    var hasKeyWindow: Bool { shown.contains(where: \.isKeyWindow) }
     func present(_ window: LoomPresentedWindow) {
         presentations += 1
         if window.canBecomeKey { for other in shown where other !== window { other.isKeyWindow = false } }
@@ -64,6 +65,25 @@ final class PortableDesktopWindowTests: XCTestCase {
         NotificationCenter.default.post(name: application.notification(.didBecomeActive), object: nil)
         XCTAssertTrue(window.isKeyWindow)
         XCTAssertEqual(keys, [true, false, true])
+    }
+
+    func testTheOldKeyWindowStaysInTheBackgroundWhenTheProgramComesBackToAnotherWindow() {
+        let presenter = TestWindowPresenter(), former = LoomPresentedWindow.presenter
+        LoomPresentedWindow.presenter = presenter
+        defer { LoomPresentedWindow.presenter = former }
+        let main = PortableWindow(size: CGSize(width: 400, height: 300)), chat = PortableWindow(size: CGSize(width: 400, height: 300))
+        for window in [main, chat] { window.makeKeyAndOrderFront(nil); presenter.present(window) }
+        main.isKeyWindow = false
+        let application = Platform.current.application
+        NotificationCenter.default.post(name: application.notification(.didResignActive), object: nil)
+        main.isKeyWindow = true
+        NotificationCenter.default.post(name: application.notification(.didBecomeActive), object: nil)
+        XCTAssertTrue(main.isKeyWindow)
+        XCTAssertFalse(chat.isKeyWindow)
+        NotificationCenter.default.post(name: application.notification(.didResignActive), object: nil)
+        NotificationCenter.default.post(name: application.notification(.didBecomeActive), object: nil)
+        XCTAssertTrue(main.isKeyWindow)
+        XCTAssertFalse(chat.isKeyWindow)
     }
 
     func testAWindowThatWasNotKeyStaysSoWhenTheProgramComesBack() {
