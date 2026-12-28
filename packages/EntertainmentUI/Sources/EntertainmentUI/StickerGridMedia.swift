@@ -43,7 +43,7 @@ public final class StickersPanelChat {
     }
 }
 
-public final class StickerGridMedia: LoomMediaViewport, LoomBoundLibrary, LoomAppDataHost {
+public final class StickerGridMedia: LoomMediaViewport, LoomBoundLibrary, LoomAppDataHost, PickerFrameOwner {
     static func collectionId(_ key: String) -> ItemCollectionId? {
         let parts = key.split(separator: "_")
         guard parts.count == 2, let namespace = Int32(parts[0]), let id = Int64(parts[1]) else { return nil }

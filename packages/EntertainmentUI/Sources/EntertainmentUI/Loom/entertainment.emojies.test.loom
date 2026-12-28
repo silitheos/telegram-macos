@@ -17,6 +17,17 @@ test "text in the message keeps the arrows and Return until an emoji is marked" 
     expect(cursor == nil)
 }
 
+test "an animated emoji is frames by key when the app has a source" {
+    let item = ["id": "0_42", "isAnimatedSticker": true]
+    let shown = item => animatedCells(["id": "p", "items": [item]], 0, 1)[0].media
+    set(data: ["mode": "emoji", "frames": "loop"])
+    expect(shown(item) == "frames:picker.42:loop")
+    expect(shown([...item, "giftColors": ["#112233ff"]]) == "emojiesFile:0_42:1")
+    expect(shown([...item, "isAnimatedSticker": false]) == "emojiesFile:0_42:0")
+    set(data: ["mode": "emoji"])
+    expect(shown(item) == "emojiesFile:0_42:0")
+}
+
 test "a second emoji follows the first one until the message changes" {
     set(width: 345, data: ["mode": "emoji", "segments": [["id": 1, "glyphs": ["😀", "😃", "😄"]]]])
     key("down")

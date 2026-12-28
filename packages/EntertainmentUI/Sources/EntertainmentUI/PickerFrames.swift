@@ -6,8 +6,16 @@ import TelegramCore
 import TelegramMedia
 import TelegramUtils
 
+protocol PickerFrameOwner: AnyObject {
+    func frameFile(_ id: Int64, _ apply: @escaping (TelegramMediaFile) -> Void) -> Disposable?
+}
+
 public enum PickerFrames {
-    private static var owners: [Weak<StickerGridMedia>] = []
+    private struct Owner {
+        weak var value: PickerFrameOwner?
+    }
+
+    private static var owners: [Owner] = []
 
     public static var isOn = false
 
@@ -16,8 +24,8 @@ public enum PickerFrames {
         return pickerFrameKey(file.fileId.id) + (isLite(.stickers) ? ":still" : ":loop")
     }
 
-    static func add(_ owner: StickerGridMedia) {
-        owners = owners.filter { $0.value != nil } + [Weak(owner)]
+    static func add(_ owner: PickerFrameOwner) {
+        owners = owners.filter { $0.value != nil } + [Owner(value: owner)]
     }
 
     public static func file(_ key: String, _ apply: @escaping (TelegramMediaFile) -> Void) -> Disposable? {

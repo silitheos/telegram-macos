@@ -1,7 +1,8 @@
 func statusTimers() = [3600, 7200, 28800, 86400, 172800]
 func itemLabel(item) = item.customText ?? item.stickerText ?? ""
 func copyText(item) = item.stickerText ?? item.customText ?? ""
-func itemMedia(item) = item.media ?? "emojiesFile:" + item.id + ":" + (item.giftColors != nil ? "1" : "0")
+func itemMedia(item, frames) = item.media ?? (frames != nil && item.isAnimatedSticker && item.giftColors == nil ? "frames:picker." + fileId(item) + ":" + frames
+    : "emojiesFile:" + item.id + ":" + (item.giftColors != nil ? "1" : "0"))
 func fileIdOf(id) {
     let parts = split(id, "_")
     return count(parts) == 2 && parseInt(parts[0]) != nil && parseInt(parts[1]) != nil ? parts[1] : ""

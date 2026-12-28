@@ -742,7 +742,7 @@ component UnicodeCell(item, isRecent, cellW) {
 func giftTint(item) = item.giftColors != nil && count(item.giftColors) > 0 ? item.giftColors[0] : nil
 func animatedTint(item, isCollectibles) = giftTint(item) ?? (isCollectibles ? "text" : data.customTint ?? "text")
 
-func animatedCells(section, start, end) = map(packs.cells(section, start, end), item => [...item, "label": itemRules.itemLabel(item), "media": itemRules.itemMedia(item)])
+func animatedCells(section, start, end) = map(packs.cells(section, start, end), item => [...item, "label": itemRules.itemLabel(item), "media": itemRules.itemMedia(item, data.frames)])
 
 component AnimatedSectionHeader(section, title) {
     let action = packAction(section)

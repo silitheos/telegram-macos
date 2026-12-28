@@ -19,6 +19,7 @@ import PlatformServices
 import TelegramContext
 import TelegramCore
 import LottiePlayer
+import PickerHitTest
 import TelegramMedia
 import TelegramTheme
 import TelegramUtils
@@ -94,7 +95,7 @@ private struct EmojiesMediaSpec {
     let kind: Kind
 }
 
-public final class EmojiesLoomSession: LoomBoundLibrary, LoomAppDataHost {
+public final class EmojiesLoomSession: LoomBoundLibrary, LoomAppDataHost, PickerFrameOwner {
     private func apply(_ command: LoomEmojiCommand, _ call: LoomCall) {
         switch command {
         case let .visibility(event):
@@ -257,6 +258,7 @@ public final class EmojiesLoomSession: LoomBoundLibrary, LoomAppDataHost {
         if panel.peerId != nil {
             panelChanged(.chat)
         }
+        PickerFrames.add(self)
     }
 
     deinit {
@@ -484,6 +486,8 @@ public final class EmojiesLoomSession: LoomBoundLibrary, LoomAppDataHost {
         switch (parts[0], parts.count) {
         case ("emojiesFile", 3):
             return lookupItem(parts[1]).map { EmojiesMediaSpec(kind: .item($0, parts[2] != "0")) }
+        case ("frames", 3):
+            return pickerFrameFile(parts[1]).flatMap(frameItem).map { EmojiesMediaSpec(kind: .item($0, false)) }
         case ("emojiesCat", 2):
             return Int64(parts[1]).map { EmojiesMediaSpec(kind: .categoryId($0)) }
         case ("emojiesClear", 2):
@@ -505,6 +509,17 @@ public final class EmojiesLoomSession: LoomBoundLibrary, LoomAppDataHost {
         default:
             return nil
         }
+    }
+
+    private func frameItem(_ id: Int64) -> EmojiesItem? { item(MediaId(namespace: Namespaces.Media.CloudFile, id: id)) }
+
+    func frameFile(_ id: Int64, _ apply: @escaping (TelegramMediaFile) -> Void) -> Disposable? {
+        guard let item = frameItem(id) else { return nil }
+        if let file = fileResolver.file(for: item) {
+            apply(file)
+            return EmptyDisposable
+        }
+        return fileResolver.resolve(item, apply)
     }
 
     func mediaFile(for key: String) -> TelegramMediaFile? {
@@ -1004,6 +1019,7 @@ public final class EmojiesLoomSession: LoomBoundLibrary, LoomAppDataHost {
             "showsGlassSurface": .bool(glassSurface),
             "dark": .bool(host.isDark),
             "customTint": customTint.map(Value.string) ?? .null,
+            "frames": PickerFrames.isOn && popupMaterial.isEmpty ? .string(playbackPlans[context.isLite(.emoji) ? 1 : 0].poolKey == "still" ? "still" : "loop") : .null,
             "bottomInset": .double(Double(bottomInset)),
             "canDrag": .bool(host.canDrag),
             "canSendLarge": .bool(host.canSendLarge),
