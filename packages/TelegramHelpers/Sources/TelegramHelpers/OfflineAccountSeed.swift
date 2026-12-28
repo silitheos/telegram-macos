@@ -200,7 +200,7 @@ public enum OfflineAccountSeed {
     }
 
     private static func populateProfileCases(transaction: Transaction, timestamp: Int32) {
-        let premiumOnly = PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(7_770_003))
+        let premiumOnly = PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(7_770_009))
         let number: Int64 = 777_000
         let person = PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(number))
         let nora = user(premiumOnly, "Nora", "Stone")
