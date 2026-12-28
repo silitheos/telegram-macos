@@ -129,6 +129,7 @@ private func queryReset(_ currentQuery: ChatPresentationInputQuery?, replacing i
 private func recentMentionParticipants(context: any AccountContextProtocol, peerId: PeerId, chatLocation: ChatLocation, query: String, includeOwnAccountFirst: Bool) -> Signal<[Peer], NoError> {
     searchPeerMembers(context: context, peerId: peerId, chatLocation: chatLocation, query: query)
     |> take(1)
+    |> delay(query.isEmpty ? 0.0 : 8.0, queue: .mainQueue()) // test build only: a slow member list
     |> mapToSignal { participants -> Signal<[Peer], NoError> in
         context.account.viewTracker.aroundMessageOfInterestHistoryViewForLocation(.peer(peerId: peerId, threadId: chatLocation.threadId), count: 100, tag: nil, orderStatistics: [], additionalData: [])
         |> take(1)
