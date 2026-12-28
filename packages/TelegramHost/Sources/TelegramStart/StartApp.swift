@@ -251,6 +251,27 @@ final class StartApp {
         openArrivals()
         searchRequests.openWaiting()
         guard context != nil, let screen else { return }
+        #if DEBUG || SAMPLE_ACCOUNT
+        if screen == "community.edit" || screen == "community.admins.rights" {
+            let town = PeerId(namespace: Namespaces.Peer.CloudChannel, id: ._internalFromInt64Value(7_770_300))
+            var args: [String: Value] = ["communityId": .string(String(town.toInt64()))]
+            if screen == "community.admins.rights" {
+                args["editor"] = ["id": "7770002", "role": "admin", "rights": ["changeInfo": true, "manageLinkedPeers": false, "banUsers": true, "addAdmins": false]]
+            }
+            _ = show(screen, state: args)
+            return
+        }
+        if screen == "folder.sharelink" {
+            let group = PeerId(namespace: Namespaces.Peer.CloudChannel, id: ._internalFromInt64Value(7_770_200))
+            var chats = ChatListFilterIncludePeers()
+            chats.setPeers([group])
+            let lab = ChatListFilter.filter(id: 15, title: ChatFolderTitle(text: "Lab", entities: [], enableAnimations: false), emoticon: nil, data: ChatListFilterData(isShared: true, hasSharedLinks: true, categories: [], excludeMuted: false, excludeRead: false, excludeArchived: false, includePeers: chats, excludePeers: [], color: nil))
+            let link = ExportedChatFolderLink(title: "Staff", link: "https://t.me/addlist/lab", peerIds: [group], isRevoked: false)
+            let update: (ExportedChatFolderLink, ExportedChatFolderLink?) -> Void = { _, _ in }
+            _ = show(screen, state: [:], native: ["filter": lab, "link": link, "updated": update])
+            return
+        }
+        #endif
         if open(screen, state: state) {
             #if DEBUG || SAMPLE_ACCOUNT
             if screen == "chat.screen", let peer = state["peerId"]?.asInt,

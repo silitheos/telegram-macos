@@ -130,6 +130,8 @@ final class CommunityHost: LoomBoundLibrary, LoomPageBackend {
 
     func write(_ write: LoomWriteRequest, _ call: LoomCall, _ backend: LoomAppDataAccountBackend) -> Bool {
         let peers = context.engine.peers, id = id, step: () -> Void
+        Queue.mainQueue().after(12.0) { call.fail("failed") }
+        return true
         switch write.fields {
         case let .setCommunityCollapsed(_, collapsed): step = { backend.complete(call, peers.toggleCommunityCollapsedInDialogs(communityId: id, collapsed: collapsed)) }
         case let .setCommunityLink(_, peerId, visible):

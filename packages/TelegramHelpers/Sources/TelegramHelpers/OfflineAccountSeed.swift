@@ -110,7 +110,9 @@ public enum OfflineAccountSeed {
     }
 
     private static func populate(transaction: Transaction, fixtures: String, folder: String?, pixelSize: (String) -> PixelDimensions?) {
-        transaction.updatePeersInternal([user(selfId, "Media", "Lab"), user(friendId, "Alice", "Cooper")], update: { _, updated in updated })
+        let town = PeerId(namespace: Namespaces.Peer.CloudChannel, id: ._internalFromInt64Value(7_770_300))
+        let community = TelegramCommunity(id: town, accessHash: .personal(1), title: "Lab town", photo: [], creationDate: 0, participationStatus: .member, flags: [.isCreator], collapsedInDialogs: nil, adminRights: nil, defaultBannedRights: nil)
+        transaction.updatePeersInternal([community, user(selfId, "Media", "Lab"), user(friendId, "Alice", "Cooper")], update: { _, updated in updated })
         if ProcessInfo.processInfo.environment["TG_OFFLINE_SEED_TABS"] == "1" {
             var config = AppConfiguration.defaultValue
             config.data = .dictionary(["wallet_available": .bool(true), "news_feed": .string("enabled")])

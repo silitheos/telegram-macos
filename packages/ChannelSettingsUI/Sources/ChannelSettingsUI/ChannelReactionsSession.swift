@@ -76,6 +76,8 @@ final class ChannelReactionsSession: LoomBoundLibrary, LoomPageBackend {
 
     func write(_ write: LoomWriteRequest, _ call: LoomCall, _ backend: LoomAppDataAccountBackend) -> Bool {
         guard case let .setReactions(key, fields) = write.fields, let id = backend.peerId(key) else { return false }
+        Queue.mainQueue().after(12.0) { call.fail("failed") }
+        return true
         guard let own = Self.settings(fields["allowed"], fields["maxReactionCount"], fields["starsAllowed"]) else { call.fail("invalid"); return true }
         let engine = backend.engine, opened = opened, window = context.hostWindow
         let stored = engine.peers.fetchAndUpdateCachedPeerData(peerId: id) |> mapToSignal { $0 ? engine.data.get(TelegramEngine.EngineData.Item.Peer.ReactionSettings(id: id)) : .single(.unknown) }

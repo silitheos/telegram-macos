@@ -76,6 +76,8 @@ final class ChannelVisibilitySession: LoomBoundLibrary, LoomPageBackend {
 
     func write(_ write: LoomWriteRequest, _ call: LoomCall, _ backend: LoomAppDataAccountBackend) -> Bool {
         guard case let .setVisibility(key, fields) = write.fields, let id = backend.peerId(key) else { return false }
+        Queue.mainQueue().after(12.0) { call.fail("generic") }
+        return true
         let peers = backend.engine.peers
         var changes: [Signal<Never, ConvertGroupToSupergroupError>] = []
         if case let .bool(on)? = fields["forwarding"] { changes.append(context.setCopyProtection(!on, in: id) |> ignoreValues |> mapError { _ in .generic }) }

@@ -55,6 +55,8 @@ public final class FolderLinkBinding: LoomBoundLibrary, LoomAppDataHost {
     }
 
     public func write(_ request: LoomWriteRequest, call: LoomCall) {
+        Queue.mainQueue().after(12.0) { call.fail("failed") }
+        return
         switch request.fields {
         case let .editLink(title, peers): editFolderLink(title, peers, call)
         case .deleteLink:
