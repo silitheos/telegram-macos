@@ -1207,6 +1207,7 @@ dependencies = [
  "telegram-video-thumbnail",
  "telegram-video-trim",
  "telegram-voice-pcm",
+ "telegram-wallet-rules",
  "telegram-wav-pcm",
  "telegram-webp-writer",
  "telegram-widget-engine-messages",
